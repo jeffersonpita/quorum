@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Legislative Data Viewer</title>
+  <script src="https://unpkg.com/papaparse@5.4.1/papaparse.min.js"></script>
+  <style>
+    :root { color-scheme: light; font-family: Arial, sans-serif; }
+    body { margin: 24px; }
+    h1 { margin-bottom: 8px; }
+    h2 { margin: 24px 0 8px; }
+    .controls { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+    button { padding: 8px 12px; cursor: pointer; }
+    .error { color: #b00020; font-weight: bold; }
+    table { border-collapse: collapse; width: 100%; margin-top: 8px; }
+    th, td { border: 1px solid #ddd; padding: 6px 8px; font-size: 14px; }
+    th { background: #f2f2f2; text-align: left; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <h1>Legislative Data Viewer</h1>
+  <p>Run <code>python3 process_votes.py --data-dir .</code> first so the CSVs exist.</p>
+  <p>Open this page via a local server (e.g. <code>python3 -m http.server</code>) to avoid browser file-access restrictions.</p>
+  <div class="controls">
+    <button id="load-defaults">Load Generated CSVs</button>
+    <label>Or choose files:
+      <input type="file" id="file-legislators" accept=".csv">
+      <input type="file" id="file-bills" accept=".csv">
+    </label>
+  </div>
+  <div id="status" class="error hidden"></div>
+
+  <section>
+    <h2>Legislators</h2>
+    <div id="legislators-table"></div>
+  </section>
+
+  <section>
+    <h2>Bills</h2>
+    <div id="bills-table"></div>
+  </section>
+
+  <script>
+    const statusEl = document.getElementById("status");
+    const defaultLegislators = "./legislators-support-oppose-count.csv";
+    const defaultBills = "./bills-with-support.csv";
+
+    function showError(msg) {
+      statusEl.textContent = msg;
+      statusEl.classList.remove("hidden");
+    }
+    function clearError() {
+      statusEl.textContent = "";
+      statusEl.classList.add("hidden");
+    }
+
+    function renderTable(containerId, data) {
+      const container = document.getElementById(containerId);
+      if (!data || data.length === 0) {
+        container.textContent = "No data";
+        return;
+      }
+      const headers = Object.keys(data[0]);
+      const table = document.createElement("table");
+      const thead = document.createElement("thead");
+      const trHead = document.createElement("tr");
+      headers.forEach(h => {
+        const th = document.createElement("th");
+        th.textContent = h;
+        trHead.appendChild(th);
+      });
+      thead.appendChild(trHead);
+      table.appendChild(thead);
+      const tbody = document.createElement("tbody");
+      data.forEach(row => {
+        const tr = document.createElement("tr");
+        headers.forEach(h => {
+          const td = document.createElement("td");
+          td.textContent = row[h] ?? "";
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);
+      container.innerHTML = "";
+      container.appendChild(table);
+    }
+
+    function parseCsv(text) {
+      const result = Papa.parse(text, { header: true, skipEmptyLines: true });
+      if (result.errors && result.errors.length) {
+        throw new Error(result.errors.map(e => e.message).join("; "));
+      }
+      return result.data;
+    }
+
+    async function fetchCsv(path) {
+      const resp = await fetch(path);
+      if (!resp.ok) {
+        throw new Error(`Failed to fetch ${path}: ${resp.status}`);
+      }
+      return await resp.text();
+    }
+
+    async function loadDefaults() {
+      clearError();
+      try {
+        const [legText, billText] = await Promise.all([
+          fetchCsv(defaultLegislators),
+          fetchCsv(defaultBills),
+        ]);
+        renderTable("legislators-table", parseCsv(legText));
+        renderTable("bills-table", parseCsv(billText));
+      } catch (err) {
+        showError(err.message + " — ensure the CSVs exist and you're serving via http://");
+      }
+    }
+
+    function loadFromFiles() {
+      clearError();
+      const legFile = document.getElementById("file-legislators").files[0];
+      const billFile = document.getElementById("file-bills").files[0];
+      if (!legFile || !billFile) {
+        showError("Please choose both CSV files.");
+        return;
+      }
+      const readers = [legFile, billFile].map(file => {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = () => reject(new Error(`Failed to read ${file.name}`));
+          reader.readAsText(file);
+        });
+      });
+      Promise.all(readers)
+        .then(([legText, billText]) => {
+          renderTable("legislators-table", parseCsv(legText));
+          renderTable("bills-table", parseCsv(billText));
+        })
+        .catch(err => showError(err.message));
+    }
+
+    document.getElementById("load-defaults").addEventListener("click", loadDefaults);
+    document.getElementById("file-legislators").addEventListener("change", loadFromFiles);
+    document.getElementById("file-bills").addEventListener("change", loadFromFiles);
+
+    // Auto-load defaults on page load; errors are shown in the status area.
+    loadDefaults();
+  </script>
+</body>
+</html>

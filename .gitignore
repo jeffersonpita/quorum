@@ -1,0 +1,16 @@
+# Byte-compiled / cache
+__pycache__/
+*.py[cod]
+
+# macOS
+.DS_Store
+
+# Env / virtualenv
+.venv/
+env/
+venv/
+
+# Pytest / coverage artifacts (if added later)
+.coverage
+.pytest_cache/
+htmlcov/
