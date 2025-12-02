@@ -21,7 +21,7 @@
 </head>
 <body>
   <h1>Legislative Data Viewer</h1>
-  <p>Run <code>python3 process_votes.py --data-dir .</code> first so the CSVs exist.</p>
+  <p>Run <code>python3 process_votes.py</code> first so the CSVs exist.</p>
   <p>Open this page via a local server (e.g. <code>python3 -m http.server</code>) to avoid browser file-access restrictions.</p>
   <div class="controls">
     <button id="load-defaults">Load Generated CSVs</button>
@@ -44,8 +44,8 @@
 
   <script>
     const statusEl = document.getElementById("status");
-    const defaultLegislators = "./legislators-support-oppose-count.csv";
-    const defaultBills = "./bills-with-support.csv";
+    const defaultLegislators = "./output_data/legislators-support-oppose-count.csv";
+    const defaultBills = "./output_data/bills-with-support.csv";
 
     function showError(msg) {
       statusEl.textContent = msg;

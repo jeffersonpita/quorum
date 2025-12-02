@@ -14,24 +14,28 @@ The code is structured for readability and extensibility:
 
 ## How to run
 ```bash
-python3 process_votes.py --data-dir .
-# outputs:
-#   legislators-support-oppose-count.csv
-#   bills-with-support.csv
+# Default input/output dirs (input_data -> output_data)
+python3 process_votes.py
 
-# Optional filters
-python3 process_votes.py --data-dir . --legislator-id 400440 --bill-id 2952375
+# Explicit paths (optional)
+python3 process_votes.py --data-dir input_data --out-dir output_data
 
 # View outputs in browser
-# (serve locally to avoid browser file restrictions; page auto-loads CSVs if present)
+# (serve locally to avoid browser file restrictions; page auto-loads CSVs from output_data if present)
 python3 -m http.server 8000
 # then open http://localhost:8000/index.html
+
+# Optional filters
+python3 process_votes.py --data-dir input_data \
+  --legislators-out output_data/legislators-support-oppose-count.csv \
+  --bills-out output_data/bills-with-support.csv \
+  --legislator-id 400440 --bill-id 2952375
 ```
 
 ## Tests
 Run the suite:
 ```bash
-python3 -m unittest discover -s tests -p 'test*.py'
+python3 -m unittest
 ```
 
 Coverage includes:

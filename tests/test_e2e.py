@@ -28,10 +28,8 @@ class E2ETests(unittest.TestCase):
             str(Path(__file__).parent.parent / "process_votes.py"),
             "--data-dir",
             str(self.tmp_path),
-            "--legislators-out",
-            str(self.tmp_path / "legislators.csv"),
-            "--bills-out",
-            str(self.tmp_path / "bills.csv"),
+            "--out-dir",
+            str(self.tmp_path),
         ]
         return subprocess.run(
             base_args + extra_args,
@@ -44,7 +42,7 @@ class E2ETests(unittest.TestCase):
         """CLI filter emits only the requested legislator row."""
         result = self._run_cli(["--legislator-id", "1"])
         self.assertEqual(result.returncode, 0)
-        with open(self.tmp_path / "legislators.csv") as f:
+        with open(self.tmp_path / "legislators-support-oppose-count.csv") as f:
             rows = list(csv.DictReader(f))
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]["id"], "1")
@@ -53,7 +51,7 @@ class E2ETests(unittest.TestCase):
         """CLI bill filter emits only the requested bill row."""
         result = self._run_cli(["--bill-id", "11"])
         self.assertEqual(result.returncode, 0)
-        with open(self.tmp_path / "bills.csv") as f:
+        with open(self.tmp_path / "bills-with-support.csv") as f:
             rows = list(csv.DictReader(f))
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]["id"], "11")
@@ -62,9 +60,9 @@ class E2ETests(unittest.TestCase):
         """CLI without filters emits all rows."""
         result = self._run_cli([])
         self.assertEqual(result.returncode, 0)
-        with open(self.tmp_path / "legislators.csv") as f:
+        with open(self.tmp_path / "legislators-support-oppose-count.csv") as f:
             leg_rows = list(csv.DictReader(f))
-        with open(self.tmp_path / "bills.csv") as f:
+        with open(self.tmp_path / "bills-with-support.csv") as f:
             bill_rows = list(csv.DictReader(f))
         self.assertGreater(len(leg_rows), 1)
         self.assertGreater(len(bill_rows), 1)
